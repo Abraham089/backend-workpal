@@ -16,6 +16,12 @@ class InstitutionBase(SQLModel):
 class InstitutionCreate(InstitutionBase):
   pass
 
+class InstitutionUpdate(SQLModel):
+  name: str
+  description: str
+  color: str
+  logo: str
+
 class InstitutionResponse(InstitutionBase):
   id: int
   users: List[UserSummary]

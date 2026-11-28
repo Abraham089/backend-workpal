@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlmodel import Session
 from starlette import status
 from typing import Annotated, List
-from .models import InstitutionResponse, InstitutionCreate
+from .models import InstitutionResponse, InstitutionCreate, InstitutionUpdate
 from ..users.models import UserResponse
 from .service import InstitutionService
 from ..auth.service import get_admin_user
@@ -58,3 +58,20 @@ def post_new_institution(
       )
   
   return new_institution
+
+@router.put("/{institution_id}", response_model=InstitutionResponse, status_code=status.HTTP_200_OK)
+def update_institution(
+  current_user: Annotated[UserResponse, Depends(get_admin_user)],
+  institution_id: int,
+  institution_data: InstitutionUpdate,
+  session: Annotated[Session, Depends(get_session)],
+):
+  updated_insitution = institution_service.update_institution(institution_id, institution_data, session)
+
+  if not updated_insitution:
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST,
+      detail="No fue posible editar la institucion"
+      )
+  
+  return updated_insitution
