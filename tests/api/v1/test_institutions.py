@@ -165,3 +165,24 @@ def test_put_institution(client: TestClient, session: Session):
   assert updated_institution.description == "Another example"
   assert updated_institution.color == "fsfsfs"
   assert updated_institution.logo == "Another logo"
+
+def test_delete_institution(client: TestClient, session: Session):
+  new_admin = _create_and_login_user(client=client, session=session, rol="Admin")
+
+  new_institution = _create_institution(
+    client=client,
+    session=session,
+    name="Example institution",
+    description="Example",
+    color="fafafa",
+    logo="Example logo"
+  )
+
+  deleted_institution = client.delete("/v1/institutions/1")
+  assert deleted_institution.status_code == 200
+
+  data = deleted_institution.json()
+  assert data == 1
+
+  deleted_institution = client.delete("/v1/institutions/1")
+  assert deleted_institution.status_code == 400
