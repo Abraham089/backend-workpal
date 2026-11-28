@@ -42,3 +42,14 @@ class InstitutionService:
     session.refresh(saved_institution, ["users"])
 
     return saved_institution
+
+  def delete_institution(self, institution_id: int, session: Session):
+    institution = self.get_institution_by_id(institution_id, session)
+
+    if not institution:
+      return None
+
+    session.delete(institution)
+    session.commit()
+
+    return institution_id
