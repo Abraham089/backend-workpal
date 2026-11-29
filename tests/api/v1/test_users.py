@@ -76,7 +76,8 @@ def test_get_user_by_id(client: TestClient, session: Session):
       "name": "admin"
     },
     "created_projects": [],
-    "project_memberships": []
+    "project_memberships": [],
+    "institutions": []
   }
 
 def test_post_user(client: TestClient, session: Session):
@@ -110,7 +111,8 @@ def test_post_user(client: TestClient, session: Session):
       "name": "admin"
     },
     "created_projects": [],
-    "project_memberships": []
+    "project_memberships": [],
+    "institutions": []
   }
 
   login_data = {
