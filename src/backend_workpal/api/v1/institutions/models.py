@@ -1,8 +1,6 @@
 from sqlmodel import SQLModel, Field, Relationship
 from typing import TYPE_CHECKING, List
-from ..institution_with_user.models import InstitutionWithUser
-
-from ..users.models import UserSummary
+from ..institution_with_user.models import InstitutionWithUser, InstitutionMemberResponse
 
 if TYPE_CHECKING:
   from ..users.models import Users
@@ -22,11 +20,17 @@ class InstitutionUpdate(SQLModel):
   color: str
   logo: str
 
+class InstitutionSummary(InstitutionBase):
+  id: int
+
 class InstitutionResponse(InstitutionBase):
   id: int
-  users: List[UserSummary]
+  users: List[InstitutionMemberResponse]
 
 class Institutions(InstitutionBase, table=True):
   id: int = Field(default=None, primary_key=True)
 
-  users: List["Users"] = Relationship(back_populates="institutions", link_model=InstitutionWithUser)
+  users: List["InstitutionWithUser"] = Relationship(
+    back_populates="institution",
+    sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+  )

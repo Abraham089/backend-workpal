@@ -4,8 +4,8 @@ from backend_workpal.api.v1.tasks.models import Tasks
 from backend_workpal.api.v1.skills.models import Skills
 from backend_workpal.api.v1.roles.models import Roles
 from backend_workpal.api.v1.comments.models import Comments
-from backend_workpal.api.v1.institutions.models import Institutions
-from backend_workpal.api.v1.institution_with_user.models import InstitutionWithUser
+from backend_workpal.api.v1.institutions.models import Institutions, InstitutionSummary
+from backend_workpal.api.v1.institution_with_user.models import InstitutionWithUser, UserInstitutionMembershipResponse, InstitutionMemberResponse
 from backend_workpal.api.v1.users.models import Users, UserResponse, UserSummary
 from backend_workpal.api.v1.projects.models import Projects, ProjectResponse, ProjectSummary
 from backend_workpal.api.v1.project_members.models import ProjectMembers, ProjectMemberResponse
@@ -14,6 +14,8 @@ from backend_workpal.api.v1.project_join_requests.models import ProjectJoinReque
 ProjectMemberResponse.model_rebuild()
 UserResponse.model_rebuild()
 ProjectResponse.model_rebuild()
+UserInstitutionMembershipResponse.model_rebuild()
+InstitutionMemberResponse.model_rebuild()
 
 sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
