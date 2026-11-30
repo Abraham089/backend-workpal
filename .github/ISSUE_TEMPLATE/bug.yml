@@ -1,0 +1,81 @@
+
+
+name: Reportar bug
+description: Algo del backend no funciona como debería
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportarlo es lo minimo que podias hacer. 
+
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Modulo afectado
+      options:
+        - auth
+        - users
+        - institutions
+        - projects
+        - project_members
+        - project_join_requests
+        - tasks
+        - skills
+        - roles
+        - comments
+        - base de datos / migraciones
+        - CI / Docker
+        - otro
+    validations:
+      required: true
+
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint
+      description: Metodo y ruta, si aplica
+      placeholder: "POST /api/v1/projects"
+
+  - type: dropdown
+    id: entorno
+    attributes:
+      label: Entorno
+      options:
+        - local
+        - development
+        - production
+    validations:
+      required: true
+
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      #False contenido de los pasos luego se agreg 
+      placeholder: |
+      
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Que esperabas que pasara
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Que paso en realidad
+      description: Codigo de estado y cuerpo de la respuesta
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o traceback
+      render: shell

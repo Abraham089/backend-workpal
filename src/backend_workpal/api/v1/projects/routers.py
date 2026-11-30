@@ -110,23 +110,18 @@ def create_project(
 
 @router.post("/{project_id}/members/", response_model=bool, status_code=status.HTTP_201_CREATED)
 def create_project_member(
-  current_user: Annotated[ProjectMembers, Depends(get_current_project_member_user)],
+  current_user: Annotated[ProjectMembers, Depends(get_add_member_user)],  
   project_id: int,
   new_member_data: ProjectMemberCreate,
   session: Annotated[Session, Depends(get_session)],
   ):
 
-  # if current_user.can_invite_members is False:
-  #   raise HTTPException(
-  #     status_code=status.HTTP_401_UNAUTHORIZED,
-  #     detail="No se tiene permiso para añadir miembros"
-  #     )
-  new_member = project_member_service.create_project_member(project_id, new_member_data, session,current_user)
+  new_member = project_member_service.create_project_member(project_id, new_member_data, session, current_user)
 
   if not new_member:
     raise HTTPException(
-      status_code=status.HTTP_400_BAD_REQUEST,
-      detail=f"No se pudo agregar el usuario con id {new_member_data.user_id} al proyecto con id {project_id}"
+      status_code=status.HTTP_409_CONFLICT,
+      detail=f"El usuario {new_member_data.user_id} ya es miembro del proyecto {project_id}"
       )
 
   return True

@@ -34,8 +34,8 @@ class ProjectMemberResponse(ProjectMembersBase):
   project: "ProjectSummary"
   
 class ProjectMembers(ProjectMembersBase, table=True):
+  __table_args__ = (UniqueConstraint("user_id", "project_id", name = "uq_projectmembers_user_projects"),)
   id: int = Field(default=None, primary_key=True)
-  __table_args__ = (UniqueConstraint("user_id", "project_id"),)
 
   user_id: int = Field(foreign_key="users.id", index=True)
   user: "Users" = Relationship(back_populates="project_memberships")

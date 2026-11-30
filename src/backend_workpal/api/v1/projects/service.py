@@ -67,7 +67,7 @@ class ProjectService:
     except IntegrityError:
       
       session.rollback()
-      raise HTTPException(status_code=409, detail=f"Ya existe el proyecto {new_project_data.name}") from None
+      raise HTTPException(status_code=status.HTTP_409_CONFLICT , detail=f"Ya existe el proyecto {new_project_data.name}") from None
 
     session.refresh(project, ["created_by", "supervisor_user", "members"])
     return project
@@ -107,8 +107,8 @@ class ProjectService:
   def delete_project(self, delete_project_id: int, session: Session):
     delete_project = self.read_project_by_id(delete_project_id, session)
 
-    if not delete_project:
-      return None
+    if delete_project is None : 
+      return None 
 
     session.delete(delete_project)
     session.commit()

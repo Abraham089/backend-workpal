@@ -6,6 +6,7 @@ from .roles.routers import router as role_router
 from .projects.routers import router as project_router
 from .institutions.routers import router as institution_router
 
+
 api_router = APIRouter(
   prefix="/v1"
 )

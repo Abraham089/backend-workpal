@@ -8,6 +8,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
 env:
   ALGORITHM: ${{ vars.ALGORITHM }}
   ACCESS_TOKEN_EXPIRE_MINUTES: ${{ vars.ACCESS_TOKEN_EXPIRE_MINUTES}}
@@ -20,6 +22,7 @@ jobs:
       FRONTEND_URL: ${{ vars.FRONTEND_URL }}
       FRONTEND_IP_URL: ${{ vars.FRONTEND_IP_URL }}
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,13 +40,14 @@ jobs:
         run: |
           poetry run pytest --cov=src/backend_workpal --cov-report=xml:coverage.xml
       - name: SonarQube Scan
+        if : env.SONAR_TOKEN != ''
+
         uses: SonarSource/sonarqube-scan-action@b632445a46f521460d97cad21057b904b24c326f
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   Dependencies:
     runs-on: ubuntu-latest
-    environment: development
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -10,6 +10,7 @@ from backend_workpal.api.v1.project_members.models import ProjectMemberCreate, P
 from backend_workpal.api.v1.project_join_requests.models import ProjectJoinRequestCreate, ProjectJoinRequestUpdate, JoinRequestStatus
 
 ENDING_DATE = date.today() + timedelta(days=30)
+ending_date = ENDING_DATE
 
 def _create_and_login_user(
     client: TestClient,

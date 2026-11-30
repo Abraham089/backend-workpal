@@ -27,6 +27,7 @@ class ProjectJoinRequestResponse(ProjectJoinRequestsBase):
   project: "ProjectSummary"
 
 class ProjectJoinRequests(ProjectJoinRequestsBase, table=True):
+  __table_args__ = (UniqueConstraint("user_id", "project_id", name="uq_projectjoinrequests_user_project"),)
   id: int = Field(default=None, primary_key=True)
   __table_args__ = (UniqueConstraint("user_id", "project_id"),)
 
