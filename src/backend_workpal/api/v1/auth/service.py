@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status, Cookie
 from sqlmodel import Session, select
+from sqlalchemy.orm import joinedload
 import urllib.parse
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -11,6 +12,7 @@ from .models import TokenData
 from ..users.service import UserService
 from ..users.models import UserResponse
 from ..project_members.models import ProjectMembers
+from ..institution_with_user.models import InstitutionWithUser, InstitutionalRole
 from backend_workpal.database.database import get_session
 
 user_service = UserService()
@@ -75,7 +77,10 @@ def get_current_project_member_user(
       current_user: Annotated[UserResponse, Depends(get_current_user)],
       project_id: int
       ):
-    statement = select(ProjectMembers).where(
+    statement = select(ProjectMembers).options(
+        joinedload(ProjectMembers.user),
+        joinedload(ProjectMembers.project)
+    ).where(
         ProjectMembers.user_id == current_user.id,
         ProjectMembers.project_id == project_id
         )
@@ -97,3 +102,56 @@ def get_add_member_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This user dont have rights to add users")
     return current_member
+
+def require_institutional_roles(
+    allowed_roles: set[InstitutionalRole],
+    allow_global_admin: bool = False,
+):
+    def dependency(
+        current_user: Annotated[UserResponse, Depends(get_current_user)],
+        institution_id: int,
+        session: Annotated[Session, Depends(get_session)],
+    ) -> InstitutionWithUser | UserResponse:
+        if allow_global_admin and current_user.role.name.lower() == "admin":
+            return current_user
+
+        statement = (
+            select(InstitutionWithUser)
+            .options(
+                joinedload(InstitutionWithUser.user),
+                joinedload(InstitutionWithUser.institution),
+            )
+            .where(
+                InstitutionWithUser.user_id == current_user.id,
+                InstitutionWithUser.institution_id == institution_id,
+                InstitutionWithUser.active.is_(True),
+            )
+        )
+
+        institutional_member = session.exec(statement).unique().first()
+
+        if not institutional_member:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Active user {current_user.id} not found in institution {institution_id}",
+            )
+
+        if allowed_roles and institutional_member.institutional_role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This user does not have the required institutional rights",
+            )
+
+        return institutional_member
+    
+    return dependency
+
+get_institutional_user = require_institutional_roles(
+    set(),
+    allow_global_admin=True
+)
+
+get_updatable_institution_user = require_institutional_roles(
+    {InstitutionalRole.ADMIN, InstitutionalRole.MAJOR},
+    allow_global_admin=True,
+)
