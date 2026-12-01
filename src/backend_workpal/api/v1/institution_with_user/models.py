@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Field, Relationship, String
+from sqlmodel import SQLModel, Field, Relationship, String, UniqueConstraint
 from typing import TYPE_CHECKING, List
 from enum import Enum
 
@@ -7,10 +7,16 @@ if TYPE_CHECKING:
   from ..users.models import Users, UserSummary
 
 class InstitutionalRole(str, Enum):
+  ADMIN = "Admin"
   MAJOR = "Major"
   COORDINATOR = "Coordinator"
   TEACHER = "Teacher"
   STUDENT = "Student"
+
+class InstitutionWithUserCreate(SQLModel):
+  user_id: int
+  institutional_role: InstitutionalRole
+  active: bool = Field(default=True)
 
 class UserInstitutionMembershipResponse(SQLModel):
   institution: "InstitutionSummary"
@@ -23,6 +29,7 @@ class InstitutionMemberResponse(SQLModel):
   active: bool
 
 class InstitutionWithUser(SQLModel, table=True):
+  __table_args__ = (UniqueConstraint("user_id", "institution_id"),)
   institution_id: int = Field(
     foreign_key="institutions.id", primary_key=True, ondelete="CASCADE"
     )

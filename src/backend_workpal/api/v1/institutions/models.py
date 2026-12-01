@@ -12,7 +12,7 @@ class InstitutionBase(SQLModel):
   logo: str = Field(unique=True)
 
 class InstitutionCreate(InstitutionBase):
-  pass
+  admin_user_id: int
 
 class InstitutionUpdate(SQLModel):
   name: str
