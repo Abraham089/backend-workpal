@@ -1,6 +1,8 @@
+from fastapi import HTTPException, status
 from sqlmodel import Session, select
 from sqlalchemy.orm import joinedload
-
+from sqlalchemy.exc import IntegrityError
+from ..institution_with_user.models import InstitutionWithUser, InstitutionalRole
 from .models import Institutions, InstitutionCreate, InstitutionUpdate
 from backend_workpal.database.database import save
 
@@ -21,9 +23,26 @@ class InstitutionService:
     return institution
 
   def create_institution(self, institution_data: InstitutionCreate, session: Session):
-    new_institution = Institutions.model_validate(institution_data)
+    new_institution = Institutions.model_validate(institution_data.model_dump(exclude={"admin_user_id"}))
 
-    save(session, new_institution)
+    session.add(new_institution)
+
+    try:
+      session.flush()
+      session.add(InstitutionWithUser(
+        institution_id=new_institution.id,
+        user_id=institution_data.admin_user_id,
+        institutional_role=InstitutionalRole.ADMIN
+      ))
+      session.commit()
+    except IntegrityError:
+      session.rollback()
+      return None
+    except Exception:
+      session.rollback()
+      raise
+
+    session.refresh(new_institution, ["users"])
 
     return new_institution
 
