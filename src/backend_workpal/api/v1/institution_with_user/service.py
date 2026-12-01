@@ -29,6 +29,11 @@ class InstitutionWithUserService:
       new_institutional_user_data: InstitutionWithUserCreate,
       session: Session
       ):
+
+    existing_institutional_user = self.read_institutional_user_by_institution_and_user_id(new_institutional_user_data.user_id, institution_id, session)
+
+    if existing_institutional_user:
+      return None
     
     new_institutional_user = InstitutionWithUser(
       institution_id=institution_id,

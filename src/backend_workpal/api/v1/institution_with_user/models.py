@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Field, Relationship, String
+from sqlmodel import SQLModel, Field, Relationship, String, UniqueConstraint
 from typing import TYPE_CHECKING, List
 from enum import Enum
 
@@ -29,6 +29,7 @@ class InstitutionMemberResponse(SQLModel):
   active: bool
 
 class InstitutionWithUser(SQLModel, table=True):
+  __table_args__ = (UniqueConstraint("user_id", "institution_id"),)
   institution_id: int = Field(
     foreign_key="institutions.id", primary_key=True, ondelete="CASCADE"
     )

@@ -80,12 +80,26 @@ def post_institutional_user(
   new_institutional_user_data: InstitutionWithUserCreate,
   session: Annotated[Session, Depends(get_session)],
 ):
+  existing_user = user_service.read_user_by_id(new_institutional_user_data.user_id, session)
+
+  if not existing_user:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail=f"No se encontro un usuario con id {new_institutional_user_data.user_id}")
+
+  existing_institution = institution_service.get_institution_by_id(institution_id, session)
+
+  if not existing_institution:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail=f"No se encontro una institucion con id {institution_id}")
+  
   new_institutional_user = institution_with_user_service.create_new_institutional_user(institution_id, new_institutional_user_data, session)
   
   if not new_institutional_user:
     raise HTTPException(
       status_code=status.HTTP_409_CONFLICT,
-      detail=f"No se pudo crear el usuario dentro de la institucion con id {institution_id}"
+      detail=f"Ya se encuentra el usuario dentro de la institucion con id {institution_id}"
       )
   
   return new_institutional_user
