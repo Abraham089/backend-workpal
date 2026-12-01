@@ -7,10 +7,16 @@ if TYPE_CHECKING:
   from ..users.models import Users, UserSummary
 
 class InstitutionalRole(str, Enum):
+  ADMIN = "Admin"
   MAJOR = "Major"
   COORDINATOR = "Coordinator"
   TEACHER = "Teacher"
   STUDENT = "Student"
+
+class InstitutionWithUserCreate(SQLModel):
+  user_id: int
+  institutional_role: InstitutionalRole
+  active: bool = Field(default=True)
 
 class UserInstitutionMembershipResponse(SQLModel):
   institution: "InstitutionSummary"
