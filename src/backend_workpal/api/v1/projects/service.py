@@ -14,29 +14,29 @@ from .models import ProjectCreate, Projects, ProjectUpdate
 class ProjectService:
   def read_project_by_id(self, project_id: int, session: Session, user_id: int | None = None) -> Projects | None:
     statement = select(Projects).where(Projects.id == project_id).options(
-      joinedload(Projects.created_by),
-      joinedload(Projects.supervisor_user),
-      selectinload(Projects.members).selectinload(ProjectMembers.user)
+      joinedload(Projects.created_by), # type: ignore
+      joinedload(Projects.supervisor_user), # type: ignore
+      selectinload(Projects.members).selectinload(ProjectMembers.user) # type: ignore
     )
 
     if user_id is not None:
-      es_miembro = exists().where(ProjectMembers.project_id == Projects.id, ProjectMembers.user_id == user_id)
+      es_miembro = exists().where(ProjectMembers.project_id == Projects.id, ProjectMembers.user_id == user_id) # type: ignore
       statement = statement.where(
-        or_(Projects.created_by_id == user_id, Projects.supervisor_user_id == user_id, es_miembro)
+        or_(Projects.created_by_id == user_id, Projects.supervisor_user_id == user_id, es_miembro) # type: ignore
       )
     return session.exec(statement).first()
 
   def read_all_projects(self, session: Session, user_id: int | None = None)->list[Projects]:
     statement = select(Projects).options(
-      joinedload(Projects.created_by),
-      joinedload(Projects.supervisor_user),
-      selectinload(Projects.members).selectinload(ProjectMembers.user),
+      joinedload(Projects.created_by), # type: ignore
+      joinedload(Projects.supervisor_user), # type: ignore
+      selectinload(Projects.members).selectinload(ProjectMembers.user), # type: ignore
     )
 
     if user_id is not None:
-      es_miembro = exists().where(ProjectMembers.project_id == Projects.id, ProjectMembers.user_id == user_id)
+      es_miembro = exists().where(ProjectMembers.project_id == Projects.id, ProjectMembers.user_id == user_id) # type: ignore
       statement = statement.where(
-        or_(Projects.created_by_id == user_id, Projects.supervisor_user_id == user_id, es_miembro)
+        or_(Projects.created_by_id == user_id, Projects.supervisor_user_id == user_id, es_miembro) # type: ignore
       )
 
     return list(session.exec(statement).all())

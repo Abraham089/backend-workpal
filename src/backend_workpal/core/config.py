@@ -12,8 +12,8 @@ class Settings(BaseSettings):
   
   # Base de datos
   DATABASE_URL: str = "sqlite:///database.db"
-  DATABASE_ECHO : bool = False
+  DATABASE_ECHO : bool = False 
 
   model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-settings = Settings()
+settings = Settings()   # pyright: ignore[reportCallIssue]

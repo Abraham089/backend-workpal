@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship, UniqueConstraint
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from datetime import date
 from enum import Enum
 from ..users.models import Users, UserSummary

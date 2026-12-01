@@ -1,6 +1,6 @@
 from logging.config import fileConfig
 
-import backend_workpal.database.database  # noqa: F401  registra los modelos en SQLModel.metadata
+import backend_workpal.database.database  # type: ignore # noqa: F401  registra los modelos en SQLModel.metadata
 from alembic import context
 from backend_workpal.core.config import settings
 from sqlalchemy import engine_from_config, pool
