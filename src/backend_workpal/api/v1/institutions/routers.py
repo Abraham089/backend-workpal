@@ -75,3 +75,18 @@ def update_institution(
       )
   
   return updated_insitution
+
+@router.delete("/{institution_id}", response_model=int, status_code=status.HTTP_200_OK)
+def delete_institution(
+  current_user: Annotated[UserResponse, Depends(get_admin_user)],
+  institution_id: int,
+  session: Annotated[Session, Depends(get_session)],
+):
+  deleted_institution = institution_service.delete_institution(institution_id, session)
+
+  if not deleted_institution:
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST,
+      detail=f"No fue posible eliminar la institucion con id {institution_id}")
+  
+  return deleted_institution
