@@ -3,9 +3,12 @@ from sqlmodel import Session
 from starlette import status
 from typing import Annotated, List
 from .models import InstitutionResponse, InstitutionCreate, InstitutionUpdate
+from ..institution_with_user.models import InstitutionWithUserCreate, InstitutionalRole, UserInstitutionMembershipResponse
 from ..users.models import UserResponse
+from ..users.service import UserService
 from .service import InstitutionService
-from ..auth.service import get_admin_user
+from ..institution_with_user.service import InstitutionWithUserService
+from ..auth.service import get_admin_user, get_updatable_institution_user, get_institutional_user
 from backend_workpal.database.database import get_session
 
 router = APIRouter(
@@ -15,6 +18,10 @@ router = APIRouter(
 )
 
 institution_service = InstitutionService()
+
+user_service = UserService()
+
+institution_with_user_service = InstitutionWithUserService()
 
 @router.get("/", response_model=List[InstitutionResponse], status_code=status.HTTP_200_OK)
 def read_institutions(
@@ -26,9 +33,9 @@ def read_institutions(
 
   return institutions
 
-@router.get("/{institution_id}", response_model=InstitutionResponse, status_code=status.HTTP_200_OK)
+@router.get("/{institution_id}/", response_model=InstitutionResponse, status_code=status.HTTP_200_OK)
 def read_institution_by_id(
-  current_user: Annotated[UserResponse, Depends(get_admin_user)],
+  current_user: Annotated[UserResponse, Depends(get_institutional_user)],
   institution_id: int,
   session: Annotated[Session, Depends(get_session)],
 ):
@@ -49,19 +56,43 @@ def post_new_institution(
   institution_data: InstitutionCreate,
   session: Annotated[Session, Depends(get_session)],
 ):
-  new_institution = institution_service.create_institution(institution_data, session)
+  admin_user = user_service.read_user_by_id(institution_data.admin_user_id, session)
+
+  if not admin_user:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail=f"No se encontro un usuario con id {institution_data.admin_user_id}")
+  
+  new_institution = institution_service.create_institution(institution_data, session=session)
 
   if not new_institution:
     raise HTTPException(
-      status_code=status.HTTP_400_BAD_REQUEST,
-      detail="No fue posible crear la institucion"
+      status_code=status.HTTP_409_CONFLICT,
+      detail="Ya existe una institucion con esta informacion"
       )
   
   return new_institution
 
-@router.put("/{institution_id}", response_model=InstitutionResponse, status_code=status.HTTP_200_OK)
+@router.post("/{institution_id}/institutional_member/", response_model=UserInstitutionMembershipResponse, status_code=status.HTTP_201_CREATED)
+def post_institutional_user(
+  current_user: Annotated[UserInstitutionMembershipResponse | UserResponse, Depends(get_updatable_institution_user)],
+  institution_id: int,
+  new_institutional_user_data: InstitutionWithUserCreate,
+  session: Annotated[Session, Depends(get_session)],
+):
+  new_institutional_user = institution_with_user_service.create_new_institutional_user(institution_id, new_institutional_user_data, session)
+  
+  if not new_institutional_user:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail=f"No se pudo crear el usuario dentro de la institucion con id {institution_id}"
+      )
+  
+  return new_institutional_user
+
+@router.put("/{institution_id}/", response_model=InstitutionResponse, status_code=status.HTTP_200_OK)
 def update_institution(
-  current_user: Annotated[UserResponse, Depends(get_admin_user)],
+  current_user: Annotated[UserInstitutionMembershipResponse | UserResponse, Depends(get_updatable_institution_user)],
   institution_id: int,
   institution_data: InstitutionUpdate,
   session: Annotated[Session, Depends(get_session)],
@@ -76,7 +107,7 @@ def update_institution(
   
   return updated_insitution
 
-@router.delete("/{institution_id}", response_model=int, status_code=status.HTTP_200_OK)
+@router.delete("/{institution_id}/", response_model=int, status_code=status.HTTP_200_OK)
 def delete_institution(
   current_user: Annotated[UserResponse, Depends(get_admin_user)],
   institution_id: int,
