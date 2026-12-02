@@ -3,7 +3,7 @@ from sqlmodel import Session
 from starlette import status
 from typing import Annotated, List
 from .models import InstitutionResponse, InstitutionCreate, InstitutionUpdate
-from ..institution_with_user.models import InstitutionWithUserCreate, InstitutionalRole, UserInstitutionMembershipResponse
+from ..institution_with_user.models import InstitutionWithUserCreate, InstitutionalRole, UserInstitutionMembershipResponse, InstitutionMemberResponse
 from ..users.models import UserResponse
 from ..users.service import UserService
 from .service import InstitutionService
@@ -49,6 +49,29 @@ def read_institution_by_id(
       )
   
   return institution
+
+@router.get("/{institution_id}/institutional_member/{user_id}/", response_model=InstitutionMemberResponse, status_code=status.HTTP_200_OK)
+def read_certain_institutional_member(
+  current_user: Annotated[UserInstitutionMembershipResponse | UserResponse, Depends(get_updatable_institution_user)],
+  institution_id: int,
+  user_id: int,
+  session: Annotated[Session, Depends(get_session)],
+):
+  _, user, institutional_user = institution_service.get_certain_institutional_member(user_id, institution_id, session)
+
+  if not user:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail="No se encontro el usuario institucional")
+
+  if not institutional_user:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail="No se encontro el usuario institucional")
+
+  institutional_user.user = user
+  
+  return institutional_user
 
 @router.post("/", response_model=InstitutionResponse, status_code=status.HTTP_201_CREATED)
 def post_new_institution(

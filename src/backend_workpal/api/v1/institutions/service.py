@@ -4,6 +4,7 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy.exc import IntegrityError
 from ..institution_with_user.models import InstitutionWithUser, InstitutionalRole
 from .models import Institutions, InstitutionCreate, InstitutionUpdate
+from ..users.models import Users
 from backend_workpal.database.database import save
 
 class InstitutionService:
@@ -21,6 +22,26 @@ class InstitutionService:
     institution = session.exec(statement).unique().first()
 
     return institution
+
+  def get_certain_institutional_member(self, user_id: int, institution_id: int, session: Session):
+    statement = select(
+      Institutions,
+      Users,
+      InstitutionWithUser
+      ).select_from(Institutions).outerjoin(
+        Users, Users.id == user_id
+      ).outerjoin(
+        InstitutionWithUser,
+        (InstitutionWithUser.institution_id == Institutions.id) &
+        (InstitutionWithUser.user_id == user_id)
+      ).where(Institutions.id == institution_id)
+
+    row = session.exec(statement).first()
+
+    if not row:
+      return None, None, None
+    
+    return row
 
   def create_institution(self, institution_data: InstitutionCreate, session: Session):
     new_institution = Institutions.model_validate(institution_data.model_dump(exclude={"admin_user_id"}))
