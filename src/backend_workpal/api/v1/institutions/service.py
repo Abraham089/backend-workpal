@@ -43,6 +43,15 @@ class InstitutionService:
     
     return row
 
+  def get_all_members_in_institution(self, institution_id: int, session: Session):
+    statement = select(InstitutionWithUser).options(joinedload(InstitutionWithUser.user)).where(
+      InstitutionWithUser.institution_id == institution_id
+    )
+
+    institutional_users = session.exec(statement).unique().all()
+    
+    return institutional_users
+
   def create_institution(self, institution_data: InstitutionCreate, session: Session):
     new_institution = Institutions.model_validate(institution_data.model_dump(exclude={"admin_user_id"}))
 

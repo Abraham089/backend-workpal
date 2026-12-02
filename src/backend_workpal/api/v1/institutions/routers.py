@@ -50,6 +50,16 @@ def read_institution_by_id(
   
   return institution
 
+@router.get("/{institution_id}/institutional_members/", response_model=List[InstitutionMemberResponse], status_code=status.HTTP_200_OK)
+def read_all_members_in_institution(
+  current_user: Annotated[UserInstitutionMembershipResponse | UserResponse, Depends(get_institutional_user)],
+  institution_id: int,
+  session: Annotated[Session, Depends(get_session)],
+):
+  institutional_users = institution_service.get_all_members_in_institution(institution_id, session)
+  
+  return institutional_users
+
 @router.get("/{institution_id}/institutional_member/{user_id}/", response_model=InstitutionMemberResponse, status_code=status.HTTP_200_OK)
 def read_certain_institutional_member(
   current_user: Annotated[UserInstitutionMembershipResponse | UserResponse, Depends(get_updatable_institution_user)],

@@ -299,6 +299,27 @@ def test_read_certain_institutional_member(client: TestClient, session: Session)
   institutional_user = InstitutionMemberResponse.model_validate(institutional_user_response.json())
   assert institutional_user.user.id == institutional_admin.id
 
+def test_read_all_members_in_institution(client: TestClient, session: Session):
+  _create_and_login_user(username="example1234", mail="examplemail1@gmail.com",client=client, session=session, rol="no admin")
+
+  _create_and_login_user(client=client, session=session, rol="Admin")
+
+  _create_institution(
+    client=client,
+    session=session,
+    name="Example institution",
+    description="Example",
+    color="fafafa",
+    logo="Example logo",
+    admin_user_id=1
+  )
+
+  institutional_users_response = client.get("/v1/institutions/1/institutional_members/")
+  assert institutional_users_response.status_code == 200
+
+  data = institutional_users_response.json()
+  assert len(data) > 0
+
 def test_put_institution(client: TestClient, session: Session):
   _create_and_login_user(username="example1234", mail="examplemail1@gmail.com",client=client, session=session, rol="no admin")
 
