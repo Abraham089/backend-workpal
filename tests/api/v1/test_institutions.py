@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from backend_workpal.api.v1.roles.models import Roles
 from backend_workpal.api.v1.users.models import UserSummary, UserCreate
 from backend_workpal.api.v1.institutions.models import InstitutionCreate, InstitutionResponse, InstitutionUpdate
-from backend_workpal.api.v1.institution_with_user.models import InstitutionWithUserCreate, UserInstitutionMembershipResponse, InstitutionalRole
+from backend_workpal.api.v1.institution_with_user.models import InstitutionWithUserCreate, UserInstitutionMembershipResponse, InstitutionalRole, InstitutionMemberResponse
 from backend_workpal.database.database import save
 
 def _create_and_login_user(
@@ -271,6 +271,33 @@ def test_read_institution_by_id(client: TestClient, session: Session):
   assert institution_data.color == "fafafa"
   assert institution_data.logo == "Example logo"
   assert len(institution_data.users) > 0
+
+def test_read_certain_institutional_member(client: TestClient, session: Session):
+  institutional_admin = _create_and_login_user(username="example1234", mail="examplemail1@gmail.com",client=client, session=session, rol="no admin")
+
+  _create_and_login_user(client=client, session=session, rol="Admin")
+
+  new_institution_response = _create_institution(
+    client=client,
+    session=session,
+    name="Example institution",
+    description="Example",
+    color="fafafa",
+    logo="Example logo",
+    admin_user_id=1
+  )
+
+  institutional_user_response = client.get("/v1/institutions/1/institutional_member/2/")
+  assert institutional_user_response.status_code == 404
+
+  institutional_user_response = client.get("/v1/institutions/1/institutional_member/999/")
+  assert institutional_user_response.status_code == 404
+
+  institutional_user_response = client.get("/v1/institutions/1/institutional_member/1/")
+  assert institutional_user_response.status_code == 200
+
+  institutional_user = InstitutionMemberResponse.model_validate(institutional_user_response.json())
+  assert institutional_user.user.id == institutional_admin.id
 
 def test_put_institution(client: TestClient, session: Session):
   _create_and_login_user(username="example1234", mail="examplemail1@gmail.com",client=client, session=session, rol="no admin")
