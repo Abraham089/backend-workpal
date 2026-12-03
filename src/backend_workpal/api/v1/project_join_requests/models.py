@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship, UniqueConstraint
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from datetime import date
 from enum import Enum
 from ..users.models import Users, UserSummary
@@ -27,8 +27,8 @@ class ProjectJoinRequestResponse(ProjectJoinRequestsBase):
   project: "ProjectSummary"
 
 class ProjectJoinRequests(ProjectJoinRequestsBase, table=True):
+  __table_args__ = (UniqueConstraint("user_id", "project_id", name="uq_projectjoinrequests_user_project"),)
   id: int = Field(default=None, primary_key=True)
-  __table_args__ = (UniqueConstraint("user_id", "project_id"),)
 
   user_id: int = Field(foreign_key="users.id", index=True)
   user: "Users" = Relationship(back_populates="join_requests")

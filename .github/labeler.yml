@@ -1,0 +1,40 @@
+api:
+  - changed-files:
+      - any-glob-to-any-file: src/backend_workpal/api/**
+
+database:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/backend_workpal/database/**
+          - migrations/**
+          - alembic.init
+          - migraciones.bash
+
+core:
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/backend_workpal/core/**
+          - src/backend_workpal/main.py
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file: tests/**
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - Jenkinsfile
+          - sonar-project.properties
+
+docker:
+  - changed-files:
+      - any-glob-to-any-file:
+          - Dockerfile
+          - .dockerignore
+
+python-deps:
+  - changed-files:
+      - any-glob-to-any-file:
+          - pyproject.toml
+          - poetry.lock

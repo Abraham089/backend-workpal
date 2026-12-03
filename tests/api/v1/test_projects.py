@@ -1,15 +1,15 @@
 from sqlmodel import Session
 from datetime import date, timedelta
-
 from fastapi.testclient import TestClient
 from backend_workpal.database.database import save
 from backend_workpal.api.v1.users.models import UserSummary, UserCreate
 from backend_workpal.api.v1.roles.models import Roles
-from backend_workpal.api.v1.projects.models import Projects, ProjectCreate, ProjectUpdate, ProjectResponse, ProjectSummary
+from backend_workpal.api.v1.projects.models import ProjectCreate, ProjectUpdate, ProjectResponse, ProjectSummary
 from backend_workpal.api.v1.project_members.models import ProjectMemberCreate, ProjectMemberResponse, ProjectMemberUpdate
 from backend_workpal.api.v1.project_join_requests.models import ProjectJoinRequestCreate, ProjectJoinRequestUpdate, JoinRequestStatus
 
 ENDING_DATE = date.today() + timedelta(days=30)
+ending_date = ENDING_DATE
 
 def _create_and_login_user(
     client: TestClient,
@@ -79,7 +79,7 @@ def test_post_member_to_project(client: TestClient, session: Session):
     description="Example description",
     img="img example",
     status="Active",
-    created_by_id=user_data.id,
+    created_by_id=user_data.id, # pyright: ignore[reportCallIssue]
     ending_date=ENDING_DATE
   )
 
@@ -119,7 +119,7 @@ def test_post_member_to_project(client: TestClient, session: Session):
   duplicate_response = client.post(
       "/v1/projects/1/members/", json=new_project_member.model_dump(mode="json")
   )
-  assert duplicate_response.status_code == 400
+  assert duplicate_response.status_code == 409
 
 def test_post_join_request(client: TestClient, session: Session):
   user_data = _create_and_login_user(client, session)

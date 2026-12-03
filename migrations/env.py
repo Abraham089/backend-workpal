@@ -1,23 +1,22 @@
 from logging.config import fileConfig
 
+import backend_workpal.database.database  # type: ignore # noqa: F401  registra los modelos en SQLModel.metadata
 from alembic import context
+from backend_workpal.core.config import settings
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
-from backend_workpal.database.database import sqlite_url
-
 config = context.config
-config.set_main_option("sqlalchemy.url", sqlite_url)
-
-if config.config_file_name is not None:
+if config.config_file_name:
     fileConfig(config.config_file_name)
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 target_metadata = SQLModel.metadata
 
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=sqlite_url,
+        url=settings.DATABASE_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},

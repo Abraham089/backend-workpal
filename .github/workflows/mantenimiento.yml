@@ -1,0 +1,44 @@
+name: Mantenimiento
+
+on:
+  schedule:
+    - cron: "0 12 * * 1" 
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inactivos:
+    name: inactivos
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 
+        with:
+          days-before-stale: 30
+          days-before-close: 7
+          stale-issue-label: inactivo
+          stale-pr-label: inactivo
+          exempt-issue-labels: bug,help wanted
+          exempt-pr-labels: dependencies
+          stale-issue-message: "Sin actividad en 30 dias. Se cerrará en 7 dias si nadie comenta."
+          stale-pr-message: "Este PR lleva 30 dias sin actividad. Se cerrará en 7 dias si nadie lo actualiza."
+
+  auditoria:
+    name: auditoria
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 
+        with:
+          python-version: "3.12"
+      - name: Auditar dependencias
+        env:
+          POETRY_INSTALLER_ONLY_BINARY: ":all:"
+        run: |
+          pip install --only-binary :all: "poetry==2.4.1"
+          poetry sync --no-root
+          poetry run pip-audit

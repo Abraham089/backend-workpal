@@ -10,7 +10,7 @@ if TYPE_CHECKING:
   from ..projects.models import Projects, ProjectSummary
   from ..tasks.models import Tasks
   from ..project_members.models import ProjectMembers, ProjectMemberResponse
-  from ..comments.models import Comments
+  from ..comments.comments_models import Comments
   from ..institutions.models import Institutions
   from ..project_join_requests.models import ProjectJoinRequests
 
