@@ -1,17 +1,18 @@
-from sqlalchemy import exists, or_
+from sqlalchemy import Exists, exists, or_
 from sqlmodel import Session, col, delete, select
-from backend_workpal.database.database import save
-from ..tasks.models import Tasks
-from ..projects.models import Projects
+from sqlmodel.sql._expression_select_cls import SelectOfScalar
+
+from ..comments.comments_models import Comments
 from ..project_members.models import ProjectMembers
+from ..projects.models import Projects
 from ..skills.models import Skills
 from ..task_with_skill.models import TaskWithSkill
-from ..comments.comments_models import Comments
+from ..tasks.models import Tasks
 
 
 class TaskRepository:
-    def __init__(self, db: Session):
-        self.db = db
+    def __init__(self, db: Session) -> None:
+        self.db: Session = db
 
     def list_all(self, statement=None) -> list[Tasks]:
         query = statement if statement is not None else select(Tasks)
@@ -41,14 +42,16 @@ class TaskRepository:
         status=None,
         offset=0,
         limit=20,
-    ):
-        query = select(Tasks).join(Projects, Projects.id == Tasks.project_id)
+    ) -> SelectOfScalar[Tasks]:
+        query: SelectOfScalar[Tasks] = select(Tasks).join(
+            Projects, Projects.id == Tasks.project_id
+        )
         if not privileged:
-            member = exists().where(
+            member: Exists = exists().where(
                 ProjectMembers.project_id == Projects.id,
                 ProjectMembers.user_id == actor_id,
             )
-            query = query.where(
+            query: SelectOfScalar[Tasks] = query.where(
                 or_(
                     Projects.created_by_id == actor_id,
                     Projects.supervisor_user_id == actor_id,
@@ -56,13 +59,13 @@ class TaskRepository:
                 )
             )
         if project_id is not None:
-            query = query.where(Tasks.project_id == project_id)
+            query: SelectOfScalar[Tasks] = query.where(Tasks.project_id == project_id)
         if user_id is not None:
-            query = query.where(Tasks.user_id == user_id)
+            query: SelectOfScalar[Tasks] = query.where(Tasks.user_id == user_id)
         if status is not None:
-            query = query.where(Tasks.status == status)
+            query: SelectOfScalar[Tasks] = query.where(Tasks.status == status)
         for skill_id in set(skill_ids):
-            query = query.where(
+            query: SelectOfScalar[Tasks] = query.where(
                 exists().where(
                     TaskWithSkill.task_id == Tasks.id,
                     TaskWithSkill.skill_id == skill_id,
@@ -77,21 +80,39 @@ class TaskRepository:
             else set()
         )
 
-    def replace_skills(self, task_id, ids):
+    def replace_skills(self, task_id, ids) -> None:
         self.db.exec(delete(TaskWithSkill).where(TaskWithSkill.task_id == task_id))
         for skill_id in set(ids):
             self.db.add(TaskWithSkill(task_id=task_id, skill_id=skill_id))
 
-    def save(self, task: Tasks, *, commit=True) -> Tasks:
+    def save(
+        self, task: Tasks, *, commit=True, changes=None, skill_ids=None
+    ) -> Tasks:
+        try:
+            if changes is not None:
+                task.sqlmodel_update(changes)
+            self.db.add(task)
+            self.db.flush()
+            if skill_ids is not None:
+                self.replace_skills(task.id, skill_ids)
+            if commit:
+                self.db.commit()
+        except Exception:
+            if commit:
+                self.db.rollback()
+            raise
         if commit:
-            return save(self.db, task)
-        self.db.add(task)
-        self.db.flush()
+            self.db.refresh(task)
         return task
 
     def delete(self, task: Tasks, *, commit=True) -> None:
-        self.db.exec(delete(TaskWithSkill).where(TaskWithSkill.task_id == task.id))
-        self.db.exec(delete(Comments).where(Comments.task_id == task.id))
-        self.db.delete(task)
-        if commit:
-            self.db.commit()
+        try:
+            self.db.exec(delete(TaskWithSkill).where(TaskWithSkill.task_id == task.id))
+            self.db.exec(delete(Comments).where(Comments.task_id == task.id))
+            self.db.delete(task)
+            if commit:
+                self.db.commit()
+        except Exception:
+            if commit:
+                self.db.rollback()
+            raise
