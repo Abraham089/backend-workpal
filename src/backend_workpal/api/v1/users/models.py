@@ -2,6 +2,7 @@ from sqlmodel import SQLModel, Field, Relationship, String
 from typing import TYPE_CHECKING, List
 from pydantic import EmailStr
 from ..roles.models import RolesResponse
+from ..institution_with_user.models import InstitutionWithUser, UserInstitutionMembershipResponse
 from ..institution_with_user.models import InstitutionWithUser
 
 if TYPE_CHECKING:
@@ -9,7 +10,7 @@ if TYPE_CHECKING:
   from ..projects.models import Projects, ProjectSummary
   from ..tasks.models import Tasks
   from ..project_members.models import ProjectMembers, ProjectMemberResponse
-  from ..comments.models import Comments
+  from ..comments.comments_models import Comments
   from ..institutions.models import Institutions
   from ..project_join_requests.models import ProjectJoinRequests
 
@@ -26,6 +27,7 @@ class UserResponse(UsersBase):
   role: RolesResponse
   created_projects: List["ProjectSummary"]
   project_memberships: List["ProjectMemberResponse"]
+  institutions: List[UserInstitutionMembershipResponse]
 
 class UserSummary(UsersBase):
   id: int
@@ -57,7 +59,10 @@ class Users(UsersBase, table=True):
 
   comments: List["Comments"] = Relationship(back_populates="author")
 
-  institutions: List["Institutions"] = Relationship(back_populates="users", link_model=InstitutionWithUser)
+  institutions: List["InstitutionWithUser"] = Relationship(
+    back_populates="user",
+    sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+  )
 
   join_requests: List["ProjectJoinRequests"] = Relationship(
     back_populates="user",

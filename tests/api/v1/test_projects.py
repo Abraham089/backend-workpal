@@ -119,7 +119,7 @@ def test_post_member_to_project(client: TestClient, session: Session):
   duplicate_response = client.post(
       "/v1/projects/1/members/", json=new_project_member.model_dump(mode="json")
   )
-  assert duplicate_response.status_code == 400
+  assert duplicate_response.status_code == 409
 
 def test_post_join_request(client: TestClient, session: Session):
   user_data = _create_and_login_user(client, session)

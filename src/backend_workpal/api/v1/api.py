@@ -17,3 +17,9 @@ api_router.include_router(skill_router)
 api_router.include_router(role_router)
 api_router.include_router(project_router)
 api_router.include_router(institution_router)
+
+from .tasks.task_router import router as task_router
+from .comments.comments_router import router as comment_router
+
+api_router.include_router(task_router)
+api_router.include_router(comment_router)

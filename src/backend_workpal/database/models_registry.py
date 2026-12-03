@@ -1,4 +1,4 @@
-from backend_workpal.api.v1.comments.models import Comments
+from backend_workpal.api.v1.comments.comments_models import Comments
 from backend_workpal.api.v1.institution_with_user.models import InstitutionWithUser
 from backend_workpal.api.v1.institutions.models import Institutions
 from backend_workpal.api.v1.project_join_requests.models import ProjectJoinRequests

@@ -5,8 +5,7 @@ from sqlmodel import SQLModel, Session, create_engine
 
 import backend_workpal.database.models_registry
 from backend_workpal.api.v1.institution_with_user.models import (
-    InstitutionMemberResponse,
-    UserInstitutionMembershipResponse,
+    InstitutionMemberResponse, UserInstitutionMembershipResponse,
 )
 from backend_workpal.api.v1.institutions.models import InstitutionSummary
 from backend_workpal.api.v1.project_members.models import ProjectMemberResponse
@@ -16,15 +15,14 @@ from backend_workpal.core.db_config import db_settings
 
 
 
-ProjectMemberResponse.model_rebuild()
-UserResponse.model_rebuild()
-ProjectResponse.model_rebuild()
 
-
-ESQUEMAS_A_RECONSTRUIR = (ProjectMemberResponse, UserResponse, ProjectResponse)
+ESQUEMAS_A_RECONSTRUIR = (
+    ProjectMemberResponse, UserResponse, ProjectResponse,
+    InstitutionMemberResponse, UserInstitutionMembershipResponse,
+)
 NOMBRES_DE_ESQUEMAS = {
     clase.__name__: clase
-    for clase in (UserSummary, ProjectSummary, *ESQUEMAS_A_RECONSTRUIR)
+    for clase in (UserSummary, ProjectSummary, InstitutionSummary, *ESQUEMAS_A_RECONSTRUIR)
 }
 for esquema in ESQUEMAS_A_RECONSTRUIR:
     esquema.model_rebuild(_types_namespace=NOMBRES_DE_ESQUEMAS)
@@ -35,7 +33,7 @@ engine = create_engine(
     db_settings.DATABASE_URL,
     echo=db_settings.DATABASE_ECHO,
     hide_parameters= not db_settings.DATABASE_ECHO  , 
-    connect_args= {"CHECK_SAME_THREAD": False} if  es_sqlite else {},
+    connect_args= {"check_same_thread": False} if  es_sqlite else {},
     pool_pre_ping=not es_sqlite,
 )
 

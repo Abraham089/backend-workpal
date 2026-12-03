@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 from starlette import status
 from typing import Annotated, List
+from backend_workpal.api.v1.tasks.models import TaskCreate, TaskResponse, TaskStatus
+from backend_workpal.api.v1.tasks.task_router import get_task_service
+from backend_workpal.api.v1.tasks.task_service import TaskService
 from backend_workpal.database.database import get_session
 from ..users.models import UserResponse
 from ..project_members.models import ProjectMemberResponse, ProjectMemberUpdate
@@ -25,6 +28,28 @@ project_service = ProjectService()
 project_member_service = ProjectMemberService()
 
 project_join_request_service = JoinRequestService()
+
+
+TaskManager=Annotated[TaskService,Depends(get_task_service)]
+TaskActor=Annotated[UserResponse,Depends(get_current_user)]
+
+@router.post('/{project_id}/tasks',response_model=TaskResponse,status_code=201)
+def create_project_task(project_id:int,body:TaskCreate,current_user:TaskActor,service:TaskManager):
+
+  return service.create_task(body,current_user,project_id=project_id)
+
+@router.get('/{project_id}/tasks',response_model=List[TaskResponse])
+def get_project_tasks(
+  project_id:int,current_user:TaskActor,
+  service:TaskManager,
+  user_id:int | None = None,
+  status:TaskStatus | None = None,
+  skill_ids:Annotated[list[int]|None,
+  Query()] = None,
+  offset:int = Query(0,ge=0),
+  limit:int = Query(20,ge=1,le=100)):
+
+  return service.read_tasks_by_project(project_id,current_user,user_id=user_id,status=status,skill_ids=skill_ids or (),offset=offset,limit=limit)
 
 
 @router.get("/", response_model=List[ProjectResponse], status_code=status.HTTP_202_ACCEPTED)
@@ -98,7 +123,7 @@ def create_project(
   ):
 
   created_project = project_service.create_project(new_project_data,current_user.id, session)
-  
+
 
   if not created_project:
     raise HTTPException(
@@ -110,7 +135,7 @@ def create_project(
 
 @router.post("/{project_id}/members/", response_model=bool, status_code=status.HTTP_201_CREATED)
 def create_project_member(
-  current_user: Annotated[ProjectMembers, Depends(get_add_member_user)],  
+  current_user: Annotated[ProjectMembers, Depends(get_add_member_user)],
   project_id: int,
   new_member_data: ProjectMemberCreate,
   session: Annotated[Session, Depends(get_session)],
@@ -150,7 +175,7 @@ def update_project(
   updated_project: ProjectUpdate,
   session: Annotated[Session, Depends(get_session)],
   ):
-  
+
   project_updated = project_service.read_project_by_id(updated_project_id, session,current_user.id)
 
   if not project_updated:
@@ -158,13 +183,13 @@ def update_project(
       status_code=status.HTTP_404_NOT_FOUND,
       detail=f"No se encontro proyecto con id {updated_project_id} para editar"
       )
-    
+
   if not project_service.user_can_edit(project_updated,current_user.id, session):
     raise HTTPException(
       status_code=status.HTTP_404_NOT_FOUND,
       detail="No tiene permisos para modificar el projecto"
     )
-    
+
   project = project_service.update_project(updated_project_id, updated_project, session)
 
   return project
@@ -185,7 +210,7 @@ def update_project_join_request(
       status_code=status.HTTP_400_BAD_REQUEST,
       detail="No fue posible aceptar o cancelar el status"
       )
-  
+
   return updated_join_request
 
 @router.put("/{project_id}/project_member/{member_id}/", response_model= ProjectMemberResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -201,7 +226,7 @@ def update_project_member(
 
   if not updatable_member:
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No se encontro el usuario con id {member_id} en el proyecto con id {project_id}")
-  
+
   if updatable_member.is_leader:
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No se puede editar al lider del proyecto")
 
@@ -218,7 +243,7 @@ def update_project_member(
 
   if not updated_member:
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fue posible editar al miembro")
-  
+
   return updated_member
 
 @router.delete("/{delete_project_id}", status_code=status.HTTP_200_OK)
@@ -235,15 +260,15 @@ def delete_project(
       status_code=status.HTTP_404_NOT_FOUND,
       detail=f"No se encontro proyecto con id {delete_project_id}"
       )
-    
+
   if not project_service.user_can_edit(deleted_project, current_user.id, session):
     raise HTTPException(
       status_code=status.HTTP_403_FORBIDDEN,
       detail="No tienes permiso para eliminar este proyecto"
       )
-    
+
   project = project_service.delete_project(delete_project_id, session)
-  
+
   return project
 
 @router.delete("/{project_id}/project_member/{member_id}/", response_model= int, status_code=status.HTTP_202_ACCEPTED)
@@ -258,7 +283,7 @@ def delete_project_member(
 
   if not deletable_member:
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No se encontro el usuario con id {member_id} en el proyecto con id {project_id}")
-  
+
   if deletable_member.is_leader:
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No se puede eliminar al lider del proyecto")
 
@@ -269,5 +294,5 @@ def delete_project_member(
 
   if not deleted_member:
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fue posible eliminar al miembro")
-  
+
   return deleted_member
