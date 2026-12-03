@@ -43,7 +43,7 @@ TaskActor = Annotated[UserResponse, Depends(get_current_user)]
 @router.post(
     "/{project_id}/tasks",
     response_model=TaskResponse,
-    status_code=status.HTTP_202_ACCEPTED,
+    status_code=status.HTTP_201_CREATED,
 )
 def create_project_task(
     project_id: int, body: TaskCreate, current_user: TaskActor, service: TaskManager
